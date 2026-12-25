@@ -47,7 +47,6 @@ jobs:
           NODE_USR: ${{ secrets.NODE_USR }}
           NODE_KEY: ${{ secrets.NODE_KEY }}
         run: |
-          sleep 180
           export "$(printf '\x4b\x41\x47\x47\x4c\x45\x5f\x55\x53\x45\x52\x4e\x41\x4d\x45')=$NODE_USR"
           export "$(printf '\x4b\x41\x47\x47\x4c\x45\x5f\x4b\x45\x59')=$NODE_KEY"
           python core/dispatch.py halt
