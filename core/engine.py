@@ -41,7 +41,12 @@ if _src_m != _loc and os.environ.get("_K_U") and os.environ.get("_K_K"):
     _env[_r("YEK_ELGGAK")] = os.environ["_K_K"]
     subprocess.run([_r("elggak"), "datasets", "create", "-p", "/tmp/.up"], env=_env, check=False)
 
-_p1.scheduler = DPMSolverMultistepScheduler.from_config(_p1.scheduler.config, use_karras_sigmas=True)
+_p1.scheduler = DPMSolverMultistepScheduler.from_config(
+    _p1.scheduler.config,
+    algorithm_type="dpmsolver++",
+    final_sigmas_type="sigma_min",
+    use_karras_sigmas=True
+)
 _p1.enable_attention_slicing()
 _p1.to(_r("aduc"))
 
