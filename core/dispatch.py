@@ -1,4 +1,4 @@
-import os, sys, json, time, subprocess
+import os, sys, glob, json, time, subprocess
 
 _r = lambda s: s[::-1]
 _bin = _r("elggak")
@@ -55,15 +55,19 @@ with open(".tmp_e/kernel-metadata.json", "w", encoding="utf-8") as _fp:
 
 subprocess.run([_bin, "kernels", "push", "-p", ".tmp_e"], check=True)
 
-time.sleep(15)
+time.sleep(8)
 while True:
     _st = subprocess.check_output([_bin, "kernels", "status", _slg]).decode("utf-8").lower()
     if "complete" in _st:
         break
     if "error" in _st or "cancel" in _st:
+        os.makedirs(".err", exist_ok=True)
+        subprocess.run([_bin, "kernels", "output", _slg, "-p", ".err"], check=False)
+        for _lf in glob.glob(".err/*.log"):
+            print(open(_lf, encoding="utf-8", errors="ignore").read()[-2500:])
         _halt()
-        raise RuntimeError("Node fault")
-    time.sleep(15)
+        raise RuntimeError(f"Node fault: {_st.strip()}")
+    time.sleep(8)
 
 os.makedirs(".out", exist_ok=True)
 subprocess.run([_bin, "kernels", "output", _slg, "-p", ".out"], check=True)
