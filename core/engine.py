@@ -1,25 +1,17 @@
 import os, subprocess, torch
 from PIL import Image
-
-_r = lambda s: s[::-1]
-subprocess.run(["pip", "install", "-q", "-U", "diffusers", "transformers", "accelerate", "deep-translator"], check=True)
-
-from deep_translator import GoogleTranslator
 from diffusers import AutoPipelineForText2Image, AutoPipelineForImage2Image, DPMSolverMultistepScheduler
 
+_r = lambda s: s[::-1]
 _u = os.environ.get("_SRC_U", "").strip()
-_prm = os.environ.get("_PRM", "2D anime style").strip()
+_en = os.environ.get("_PRM", "2D anime style").strip()
 _out = _r("gnp.tuptuo/gnikrow/elggak/")
 
-try:
-    _en = GoogleTranslator(source="auto", target="en").translate(_prm) or _prm
-except Exception:
-    _en = _prm
-
-_mid = _r("0.1-esab-lx-noisuffid-elbats/iahtilibats")
+_mid = _r("0.1-esab-lx-noisuffid-elbats/iaytilibats")
 _p1 = AutoPipelineForText2Image.from_pretrained(_mid, torch_dtype=torch.float16, variant="fp16", use_safetensors=True)
 _p1.scheduler = DPMSolverMultistepScheduler.from_config(_p1.scheduler.config, use_karras_sigmas=True)
-_p1.upcast_vae()
+_p1.enable_vae_slicing()
+_p1.enable_attention_slicing()
 _p1.to(_r("aduc"))
 
 _pos = f"{_en}, masterpiece, best quality, highly detailed, sharp focus"
