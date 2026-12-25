@@ -34,8 +34,8 @@ with open("core/engine.py", "r", encoding="utf-8") as _fp:
 
 _hdr = (
     "import os\n"
-    f"os.environ['_SRC_U'] = {json.dumps(os.environ['_SRC_U'])}\n"
-    f"os.environ['_MOD_K'] = {json.dumps(os.environ['_MOD_K'])}\n"
+    f"os.environ['_SRC_U'] = {json.dumps(os.environ.get('_SRC_U', ''))}\n"
+    f"os.environ['_PRM'] = {json.dumps(os.environ.get('_PRM', ''))}\n"
 )
 with open(".tmp_e/task.py", "w", encoding="utf-8") as _fp:
     _fp.write(_hdr + _src)
@@ -63,7 +63,7 @@ while True:
     if "error" in _st or "cancel" in _st:
         _halt()
         raise RuntimeError("Node fault")
-    time.sleep(20)
+    time.sleep(15)
 
 os.makedirs(".out", exist_ok=True)
 subprocess.run([_bin, "kernels", "output", _slg, "-p", ".out"], check=True)
