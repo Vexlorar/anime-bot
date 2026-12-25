@@ -1,0 +1,9 @@
+{
+  "workflow": "sync.yml",
+  "stop_workflow": "halt.yml",
+  "ref": "main",
+  "styles": [
+    { "label": "Preset A", "id": "p1" },
+    { "label": "Preset B", "id": "p2" }
+  ]
+}
