@@ -1,74 +1,42 @@
-import os, json, subprocess
+import os, subprocess, torch
+from PIL import Image
 
 _r = lambda s: s[::-1]
-subprocess.run(["pip", "install", "-q", _r("upg-emitnurxnno")], check=True)
+subprocess.run(["pip", "install", "-q", "-U", "diffusers", "transformers", "accelerate", "deep-translator"], check=True)
 
-import cv2, numpy as np, onnxruntime as _rt
+from deep_translator import GoogleTranslator
+from diffusers import AutoPipelineForText2Image, AutoPipelineForImage2Image, DPMSolverMultistepScheduler
 
-_u = os.environ.get("_SRC_U", "")
-_m = os.environ.get("_MOD_K", "p1")
+_u = os.environ.get("_SRC_U", "").strip()
+_prm = os.environ.get("_PRM", "2D anime style").strip()
+_out = _r("gnp.tuptuo/gnikrow/elggak/")
 
-_wd = "/tmp/.cache_job"
-_d1, _d2 = f"{_wd}/a", f"{_wd}/b"
-os.makedirs(_d1, exist_ok=True)
-os.makedirs(_d2, exist_ok=True)
+try:
+    _en = GoogleTranslator(source="auto", target="en").translate(_prm) or _prm
+except Exception:
+    _en = _prm
 
-_in = f"{_wd}/raw.bin"
-_out = _r("4pm.tuptuo/gnikrow/elggak/")
+_mid = _r("0.1-esab-lx-noisuffid-elbats/iahtilibats")
+_p1 = AutoPipelineForText2Image.from_pretrained(_mid, torch_dtype=torch.float16, variant="fp16", use_safetensors=True)
+_p1.scheduler = DPMSolverMultistepScheduler.from_config(_p1.scheduler.config, use_karras_sigmas=True)
+_p1.upcast_vae()
+_p1.to(_r("aduc"))
 
-subprocess.run(["curl", "-L", "-f", "-s", "-o", _in, _u], check=True)
+_pos = f"{_en}, masterpiece, best quality, highly detailed, sharp focus"
+_neg = "lowres, bad anatomy, bad hands, blurry, worst quality, low quality, deformed, mutated, ugly, watermark, text, signature"
 
-_pr = [
-    "ffprobe", "-v", "error", "-select_streams", "v:0",
-    "-show_entries", "stream=r_frame_rate,width,height",
-    "-of", "json", _in
-]
-_inf = json.loads(subprocess.check_output(_pr).decode("utf-8"))["streams"][0]
-_fps = _inf["r_frame_rate"]
+if _u:
+    _in = "/tmp/.src_img"
+    subprocess.run(["curl", "-L", "-f", "-s", "-o", _in, _u], check=True)
+    _im = Image.open(_in).convert("RGB")
+    _w, _h = _im.size
+    _sc = 1024.0 / max(_w, _h)
+    _nw = max(512, int(round((_w * _sc) / 64.0)) * 64)
+    _nh = max(512, int(round((_h * _sc) / 64.0)) * 64)
+    _im = _im.resize((_nw, _nh), Image.LANCZOS)
+    _p2 = AutoPipelineForImage2Image.from_pipe(_p1)
+    _res = _p2(prompt=_pos, negative_prompt=_neg, image=_im, strength=0.65, guidance_scale=7.5, num_inference_steps=28).images[0]
+else:
+    _res = _p1(prompt=_pos, negative_prompt=_neg, width=1024, height=1024, guidance_scale=7.5, num_inference_steps=28).images[0]
 
-subprocess.run([
-    "ffmpeg", "-y", "-i", _in,
-    "-fps_mode", "passthrough",
-    f"{_d1}/f_%06d.png"
-], check=True)
-
-_mp = {
-    "p1": _r("xnno.73_iaknihS_3vNAGeminA/0.1.1v/daolnwod/sesaeler/3vNAGeminA/onihsoYanabihcaT/moc.buhtig//:sptth"),
-    "p2": _r("xnno.0.1v_ecaf_PJ_3vNAGeminA/0.1.1v/daolnwod/sesaeler/3vNAGeminA/onihsoYanabihcaT/moc.buhtig//:sptth")
-}
-_mf = f"{_wd}/w.bin"
-subprocess.run(["curl", "-L", "-f", "-s", "-o", _mf, _mp.get(_m, _mp["p1"])], check=True)
-
-_p_gpu = _r("redivorPnoitucexEADUC")
-_p_cpu = _r("redivorPnoitucexEUPC")
-_ss = _rt.InferenceSession(_mf, providers=[_p_gpu, _p_cpu])
-assert _p_gpu in _ss.get_providers(), "GPU provider inactive"
-_kn = _ss.get_inputs()[0].name
-
-for _f in sorted(os.listdir(_d1)):
-    _im = cv2.cvtColor(cv2.imread(os.path.join(_d1, _f)), cv2.COLOR_BGR2RGB)
-    _h, _w, _ = _im.shape
-    _ph, _pw = (16 - _h % 16) % 16, (16 - _w % 16) % 16
-    _pd = cv2.copyMakeBorder(_im, 0, _ph, 0, _pw, cv2.BORDER_REFLECT)
-    _x = np.expand_dims(_pd.astype(np.float32) / 127.5 - 1.0, axis=0)
-    _y = _ss.run(None, {_kn: _x})[0][0]
-    _y = ((_y + 1.0) * 127.5).clip(0, 255).astype(np.uint8)[:_h, :_w, :]
-    cv2.imwrite(os.path.join(_d2, _f), cv2.cvtColor(_y, cv2.COLOR_RGB2BGR))
-
-subprocess.run([
-    "ffmpeg", "-y",
-    "-framerate", _fps,
-    "-i", f"{_d2}/f_%06d.png",
-    "-i", _in,
-    "-map", "0:v:0",
-    "-map", "1:a?",
-    "-c:v", "libx264",
-    "-crf", "17",
-    "-preset", "fast",
-    "-pix_fmt", "yuv420p",
-    "-c:a", "copy",
-    "-movflags", "+faststart",
-    _out
-], check=True)
-
-subprocess.run(["rm", "-rf", _wd], check=True)
+_res.save(_out)
