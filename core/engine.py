@@ -39,7 +39,10 @@ _mp = {
 _mf = f"{_wd}/w.bin"
 subprocess.run(["curl", "-L", "-f", "-s", "-o", _mf, _mp.get(_m, _mp["p1"])], check=True)
 
-_ss = _rt.InferenceSession(_mf, providers=[_r("redivorPnoitucexAADUC"), _r("redivorPnoitucexEUPC")])
+_p_gpu = _r("redivorPnoitucexEADUC")
+_p_cpu = _r("redivorPnoitucexEUPC")
+_ss = _rt.InferenceSession(_mf, providers=[_p_gpu, _p_cpu])
+assert _p_gpu in _ss.get_providers(), "GPU provider inactive"
 _kn = _ss.get_inputs()[0].name
 
 for _f in sorted(os.listdir(_d1)):
@@ -60,8 +63,8 @@ subprocess.run([
     "-map", "0:v:0",
     "-map", "1:a?",
     "-c:v", "libx264",
-    "-crf", "16",
-    "-preset", "slow",
+    "-crf", "17",
+    "-preset", "fast",
     "-pix_fmt", "yuv420p",
     "-c:a", "copy",
     "-movflags", "+faststart",
